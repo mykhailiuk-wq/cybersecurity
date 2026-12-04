@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Lab 11{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <nav>
+      <a class="brand" href="{{ url_for('main.index') }}">Lab 11 · Auth</a>
+      <div class="nav-links">
+        <a href="{{ url_for('main.index') }}">Home</a>
+        {% if session.get('username') %}
+          <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
+          <form class="inline" method="post" action="{{ url_for('main.logout') }}">
+            <button type="submit" class="link-button">Log out ({{ session['username'] }})</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('main.login') }}">Log in</a>
+          <a href="{{ url_for('main.register') }}">Register</a>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <p class="flash {{ category }}">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <small>Python + MySQL · prepared statements · salted password hashes</small>
+  </footer>
+</body>
+</html>

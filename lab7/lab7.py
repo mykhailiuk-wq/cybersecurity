@@ -48,7 +48,10 @@ ALLOWED_EXTENSIONS = {
     ".md", ".log", ".docx", ".doc", ".rtf"
 }
 
-
+"""
+Знаходить усі підключені до комп'ютера знімні диски у Windows 
+і повертає їх список у вигляді об'єктів
+"""
 def removable_drives():
     if os.name != "nt":
         raise OSError("Ця версія програми призначена для Windows.")
@@ -67,9 +70,8 @@ def removable_drives():
                 result.append(Path(root))
     return result
 
-
+"""Переконується, що шлях лежить на одному зі знімних дисків."""
 def require_usb_path(path: Path, drives):
-    """Переконується, що шлях лежить на одному зі знімних дисків."""
     resolved = path.resolve()
     for drive in drives:
         try:
@@ -79,9 +81,8 @@ def require_usb_path(path: Path, drives):
             continue
     raise ValueError("Дозволено вибирати файли лише зі знімного USB-носія.")
 
-
+"""Створює ключ без запису його у звичайний каталог користувача."""
 def write_key_to_usb(usb_root: Path) -> Path:
-    """Створює ключ без запису його у звичайний каталог користувача."""
     key_path = usb_root / KEY_FILENAME
     if key_path.exists():
         raise FileExistsError(
@@ -89,7 +90,6 @@ def write_key_to_usb(usb_root: Path) -> Path:
             "Щоб не втратити доступ до старих файлів, ключ не перезаписано."
         )
     key = secrets.token_bytes(KEY_SIZE)
-    # 'xb' не дозволяє випадково перезаписати наявний ключ.
     with key_path.open("xb") as f:
         f.write(key)
         f.flush()
@@ -100,7 +100,10 @@ def write_key_to_usb(usb_root: Path) -> Path:
         pass
     return key_path
 
-
+"""
+Завантажує криптографічний ключ із USB-накопичувача, 
+перевіряє його наявність та правильність розміру і повертає його у вигляді байтового об'єкта
+"""
 def load_key_from_usb(usb_root: Path) -> bytes:
     key_path = usb_root / KEY_FILENAME
     if not key_path.is_file():
@@ -110,7 +113,10 @@ def load_key_from_usb(usb_root: Path) -> bytes:
         raise ValueError("Файл ключа має неправильний формат або пошкоджений.")
     return key
 
-
+"""
+Шифрує файл за допомогою алгоритму AES-256 у режимі CBC, 
+додає криптографічну перевірку цілісності HMAC-SHA256 і записує результат у новий файл
+"""
 def aes_encrypt_file(source: Path, destination: Path, key: bytes):
     enc_key, mac_key = key[:32], key[32:]
     iv = secrets.token_bytes(IV_SIZE)
@@ -118,19 +124,17 @@ def aes_encrypt_file(source: Path, destination: Path, key: bytes):
     encryptor = cipher.encryptor()
     padder = PKCS7(algorithms.AES.block_size).padder()
 
-    # Формат: MAGIC(8) + IV(16) + ciphertext_length(8) + ciphertext + HMAC(32)
     with source.open("rb") as src:
         size = source.stat().st_size
         padded_size = ((size // 16) + 1) * 16
         header = MAGIC + iv + struct.pack(">Q", padded_size)
         mac = hmac.new(mac_key, header, hashlib.sha256)
 
-        # Тимчасовий файл створюється в каталозі призначення, щоб rename був атомарним.
         fd, temp_name = tempfile.mkstemp(prefix=".usbcv_", dir=str(destination.parent))
         try:
             with os.fdopen(fd, "wb") as out:
                 out.write(header)
-                mac.update(header)
+                #mac.update(header)
                 while True:
                     chunk = src.read(CHUNK_SIZE)
                     if not chunk:
@@ -157,7 +161,10 @@ def aes_encrypt_file(source: Path, destination: Path, key: bytes):
                 pass
             raise
 
-
+"""
+Розшифровує файл, перевіряє його цілісність та автентичність, 
+а потім відновлює оригінальні дані.
+"""
 def aes_decrypt_file(source: Path, destination: Path, key: bytes):
     enc_key, mac_key = key[:32], key[32:]
     total_size = source.stat().st_size
@@ -180,7 +187,6 @@ def aes_decrypt_file(source: Path, destination: Path, key: bytes):
 
         mac = hmac.new(mac_key, header, hashlib.sha256)
         remaining = ciphertext_size
-        # Перевіряємо HMAC перед розшифруванням, щоб не обробляти підроблені дані.
         while remaining:
             chunk = src.read(min(CHUNK_SIZE, remaining))
             if not chunk:

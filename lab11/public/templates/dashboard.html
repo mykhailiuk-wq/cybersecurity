@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Lab 11{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Dashboard</h1>
+  <p>Authenticated as <strong>{{ username }}</strong>.</p>
+  <p class="muted">This page is only visible while a valid session exists.</p>
+</section>
+{% endblock %}

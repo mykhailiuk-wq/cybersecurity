@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Lab 11 · Home{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Registration &amp; authentication service</h1>
+  <p>
+    A deliberately protected Python + MySQL application. Passwords are stored
+    only as salted PBKDF2 hashes, and every SQL statement uses bound parameters.
+  </p>
+  <div class="actions">
+    <a class="button primary" href="{{ url_for('main.register') }}">Create an account</a>
+    <a class="button" href="{{ url_for('main.login') }}">Log in</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>SQL injection test inputs</h2>
+  <p>Enter these in the <strong>username</strong> field on the login page. They must all fail.</p>
+  <ul class="payloads">
+    <li><code>' OR '1'='1</code></li>
+    <li><code>admin' --</code></li>
+    <li><code>') OR ('1'='1</code></li>
+  </ul>
+  <p class="muted">
+    Registration also rejects them with a validation error. On login they are
+    looked up as literal text, so no row matches and no data is returned.
+  </p>
+</section>
+{% endblock %}

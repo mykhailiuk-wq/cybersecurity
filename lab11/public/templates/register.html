@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Register · Lab 11{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+  <h1>Register</h1>
+  <form method="post" action="{{ url_for('main.register') }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required
+           pattern="[A-Za-z0-9_]{3,64}" value="{{ username|default('') }}">
+    <small>3-64 characters: letters, digits and underscore.</small>
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required minlength="8" maxlength="128">
+
+    <label for="confirm">Confirm password</label>
+    <input id="confirm" name="confirm" type="password" required minlength="8" maxlength="128">
+
+    <button class="button primary" type="submit">Create account</button>
+  </form>
+</section>
+{% endblock %}
